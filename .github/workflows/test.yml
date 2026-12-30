@@ -1,0 +1,102 @@
+name: Tests
+
+on:
+  workflow_call:
+    inputs:
+      machines:
+        description: JSON list of the machines to test on
+        type: string
+        required: true
+      tag:
+        description: Version tag that the package must have
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CLAUDE_CODE: '@anthropic-ai/claude-code@2.1.358'
+  DISABLE_AUTOUPDATER: 1
+
+jobs:
+  build:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    strategy: &machines
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.machines) }}
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: latest
+          package-manager-cache: false
+      - &claude
+        run: npm install --global "$CLAUDE_CODE"
+      - run: claude plugin validate .
+      - run: claude plugin test
+      - run: sh tests/install.sh .
+
+  pack:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pack one plugin for all platforms
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(jq -r .version .claude-plugin/plugin.json)
+          if [[ -n "$TAG" && "$TAG" != "v$version" ]]; then
+            echo "Expected tag v$version"
+            exit 1
+          fi
+          git archive --prefix=colloquium/ -o "colloquium-$version.zip" HEAD -- \
+            LICENSE install.sh .claude-plugin hooks
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: colloquium
+          path: |
+            colloquium-*.zip
+            tests/install.sh
+          if-no-files-found: error
+          retention-days: 1
+
+  install:
+    needs: [build, pack]
+    strategy: *machines
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: colloquium
+      - *node
+      - *claude
+      - run: Expand-Archive colloquium-*.zip -DestinationPath .
+        shell: pwsh
+      - name: Install beside other plugins and settings, replace and take out
+        run: sh tests/install.sh colloquium
+      - name: Install, let Claude Code load it and take it out
+        run: |
+          sh colloquium/install.sh
+          rm -r colloquium
+          claude plugin list | tee installed
+          grep -A 4 'colloquium@skills-dir' installed | grep 'Status:.*loaded'
+          sh ~/.claude/skills/colloquium/install.sh uninstall
+          claude plugin list | tee removed
+          if grep colloquium removed; then exit 1; fi
