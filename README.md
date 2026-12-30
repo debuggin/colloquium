@@ -1,28 +1,49 @@
 # Colloquium
 
-A mod for [Claude Code](https://code.claude.com/docs/en/plugins/mods/overview.md) that lets you read the conversation in
-peace. While Claude works, the rows of its tool calls grow, shrink and change, and the text you are reading jumps with
-them. Colloquium shows tool calls in one of three modes:
+[![Windows x64 tests on main](https://github.com/debuggin/colloquium/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/debuggin/colloquium/actions/workflows/windows.yml)
+[![Linux x64 tests on main](https://github.com/debuggin/colloquium/actions/workflows/linux-x64.yml/badge.svg?branch=main)](https://github.com/debuggin/colloquium/actions/workflows/linux-x64.yml)
+[![Linux arm64 tests on main](https://github.com/debuggin/colloquium/actions/workflows/linux-arm64.yml/badge.svg?branch=main)](https://github.com/debuggin/colloquium/actions/workflows/linux-arm64.yml)
+[![macOS Intel tests on main](https://github.com/debuggin/colloquium/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/debuggin/colloquium/actions/workflows/macos.yml)
+[![Apache 2.0 licence](https://img.shields.io/github/license/debuggin/colloquium)](LICENSE)
 
-| Command | What you see of tool calls |
-| :- | :- |
-| `/calls silent` | Nothing. Only the conversation, and one line that says Claude is working |
-| `/calls quiet` | One line for each call, cut before the edge of the window: `·` at work, `✓` done, `✗` failed |
-| `/calls normal` | Claude Code's own drawing |
+Colloquium lets you read what [Claude Code](https://code.claude.com/docs/en/overview) writes while it goes on working. In
+the terminal, the rows of its tool calls grow, shrink and change, and the text you're reading jumps up and down with them.
+If you don't care about commands, diffs and their output and just want a conversation, this plugin hides them, or shows each
+one on a single line.
 
-`/calls` alone tells you the present mode. A change works at once, also while Claude is working and for what is on the
-screen already, and is kept for later sessions. The first time, the mode is `silent`.
+A *colloquium* was a talk between two people, which is what's left when the machinery is out of sight.
 
-It changes only what the terminal draws. No call, prompt, result, permission or setting is touched, and nothing is sent
-or logged. If the mod fails, Claude Code draws as usual.
+## Three modes
+
+Type `/calls` and the name of a mode. It works at once, even while Claude is working, and also changes what's already on the
+screen. New sessions start in the mode you chose last, and the first time it's `silent`. `/calls` alone tells you which one is on.
+
+The three recordings show the same request in a small invented ferry shop.
+
+**`/calls silent`** shows only the conversation: what you write, what Claude writes, and the questions it asks you.
+
+![Silent: Claude's sentences appear one after the other, and nothing else moves](images/silent.gif)
+
+**`/calls quiet`** adds one line for each call. `·` is at work, `✓` went well and `✗` failed. The line says what the call does
+in Claude's own words where it gave some, or else names the tool and what it's about. It's cut before the edge of the window,
+so it never takes a second row.
+
+![Quiet: each search, edit and command is one line under the sentence that announced it](images/quiet.gif)
+
+**`/calls normal`** is Claude Code as you know it.
+
+![Normal: rows for commands and a diff open and close, and push the text up and down](images/normal.gif)
+
+In `silent` and `quiet`, one row above the prompt tells you whether Claude is working or how long it took. Reports of
+background tasks, messages from other agents and the list of agents under the prompt are hidden too.
 
 ## Install it
 
-You need [Claude Code](https://code.claude.com/docs/en/quickstart). We tried version 2.1.358, in fullscreen rendering
-(`/tui fullscreen`).
+You need Claude Code. We tried version 2.1.358, in fullscreen rendering (`/tui fullscreen`).
 
 Download the zip from the [latest release](https://github.com/debuggin/colloquium/releases/latest) and compare its SHA-256
-hash with the entry in `SHA256SUMS`. Extract it, open a shell in the extracted folder and run this. On Windows, use Git Bash.
+hash with the entry in `SHA256SUMS`. Extract it, open a shell in the extracted folder and run the script. The same zip works
+on Windows, Linux and macOS. On Windows, use Git Bash.
 
 ```sh
 sh install.sh
@@ -32,35 +53,55 @@ It copies the few files of the plugin into `~/.claude/skills/colloquium`, from w
 it writes nothing else. If you've set `CLAUDE_CONFIG_DIR`, it takes that folder in place of `~/.claude`. You can delete the
 download afterwards. New sessions have Colloquium, and in one that's already open, type `/reload-plugins`.
 
-For a newer version, do the same again. The mode you chose stays.
+There's nothing to build, so `sh install.sh` works in a clone of this repository as well. We don't test on a Mac with Apple
+silicon.
 
-To take it out:
+## Update it, or take it out
+
+For a newer version, install it in the same way. It replaces the old one, and the mode you chose stays.
+
+To take it out, run
 
 ```sh
 sh ~/.claude/skills/colloquium/install.sh uninstall
 ```
 
-Then type `/reload-plugins` in sessions that are still open. The mode you chose stays in a small file of Claude Code's, in
-`~/.claude/plugins/store`.
+and type `/reload-plugins` in sessions that are still open. This deletes that one folder. Claude Code keeps the mode you chose
+in a small file in `~/.claude/plugins/store`.
 
-## What stays visible
+## What it doesn't do
 
-- Your messages, everything Claude writes, its questions with your answers, plans, and files it sends you.
-- Requests for permission. A mod can't hide them, and this one draws nothing over them.
-- The line that closes a turn, such as `Baked for 30s` or `Waiting for 1 background agent to finish`. It takes the place
-  of the working line, so the text stays where it is when a turn ends.
-- The output of commands you type yourself, and the count of agents in the hint line under the prompt.
+- It changes only what your terminal draws. Claude runs the same tools and gets the same results, and no permission or setting
+  is touched. Nothing is sent or logged. If the plugin fails, Claude Code draws as usual.
+- It never hides a request for permission. Claude Code doesn't let a plugin do that.
+- The text still moves up when Claude writes something new and when you send a message. In `quiet`, it also moves by one row for
+  each new call. If you send a message while Claude works, Claude Code itself takes the message off the screen for an instant
+  before it puts it into the conversation, and we can't change that.
+- Claude Code marks the row above the prompt with `[-]`, and a click there folds the row away. The number of agents and background
+  shells stays in the line under the prompt.
+- In `quiet`, a call gets its line when Claude has finished writing the call. A long file can take a few seconds until then.
+- The detailed transcript (`ctrl+o`) follows the mode too. To look something up, type `/calls normal`.
+- Other places that show the session, such as the desktop app, look as before.
 
-In `silent` and `quiet`, reports of background tasks, messages from other agents and the agent panel under the prompt are
-hidden too. The transcript of ctrl+o follows the mode as well: `/calls normal` shows all of it.
+## Work on it
 
-The text still moves up when Claude writes something new, when a turn begins, and in `quiet` by one row for each new
-call. A call gets its line when Claude has finished writing it: Claude Code replaces the row at that moment, and a line
-drawn earlier would vanish and come back.
-
-## Tests
+The plugin is [`hooks/register.js`](hooks/register.js). To try a change, start `claude --plugin-dir .` in your clone; Claude Code
+loads the file again when you save it. What such a plugin can do is in Claude Code's
+[documentation on mods](https://code.claude.com/docs/en/plugins/mods/overview.md).
 
 ```sh
 claude plugin validate .
 claude plugin test
+sh tests/install.sh .
 ```
+
+The workflows run these on each push to `main`, on every system that has a badge above. Then a fresh machine for each installs the
+packed plugin beside another one, has Claude Code load it and takes it out again. None of this needs an account.
+
+The version in [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) follows [Semantic Versioning](https://semver.org/).
+Before tagging a release, update [`RELEASE.md`](RELEASE.md) and try the matching `vMAJOR.MINOR.PATCH` tag with the **Release**
+workflow on `main`. A manual run tests and packs the files. Only pushing the tag publishes them.
+
+## License
+
+[Apache License 2.0](LICENSE)
