@@ -1,0 +1,6 @@
+{
+  "name": "colloquium",
+  "version": "0.1.0",
+  "description": "Shows the conversation without tool calls, or with one line for each: /calls silent, quiet or normal",
+  "author": { "name": "debuggin" }
+}

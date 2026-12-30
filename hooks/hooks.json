@@ -1,0 +1,4 @@
+{
+  "description": "Draws tool calls as the chosen mode says",
+  "modules": ["./register.js"]
+}
