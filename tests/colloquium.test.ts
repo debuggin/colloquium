@@ -16,6 +16,7 @@ const TOOL_SITES = [
   site('ToolProgress', { tool_use_id: 't1', kind: 'background_hint', hint: '(ctrl+b)' }),
   site('UserMessage', { text: 'Agent done', origin: { kind: 'task-notification' }, isExpanded: false }),
   site('UserMessage', { text: 'hello', origin: { kind: 'peer' }, from: { name: 'helper' }, isExpanded: false }),
+  site('UserMessage', { text: 'hello', origin: { kind: 'unclassified' }, from: { name: 'mate' }, isExpanded: false }),
 ]
 
 /** What is part of the conversation in every mode. */
@@ -23,6 +24,7 @@ const TALK_SITES = [
   site('ToolUse', { tool: 'AskUserQuestion', input: { questions: [] }, ...DONE }),
   site('ToolResult', { tool_use_id: 't1', tool: 'AskUserQuestion', output: {}, isErrored: false }),
   site('UserMessage', { text: 'hello', origin: { kind: 'composer' }, isExpanded: false }),
+  site('UserMessage', { text: 'hello', origin: { kind: 'unclassified' }, isExpanded: false }),
   site('UserMessage', { text: 'hello', origin: { kind: 'channel', server: 's' }, from: { name: 'me' }, isExpanded: false }),
 ]
 
@@ -106,16 +108,36 @@ test('the agent panel is empty unless the mode is normal', async ($, on) => {
   }
 })
 
-test('the working line is one row and says what Claude Code says', async ($, on) => {
+test('one row above the prompt says whether Claude works, and the text has no such line', async ($, on) => {
   stub(on)
-  await setMode($, 'silent')
-  const text = async (message: string | null) => {
-    const tree: any = await drawn($, site('Spinner', { word: 'Brewing', message, suffix: '…', mode: 'tool-use' }))
+  on('turn.complete', () => ({ text: '' }))
+  const row = async (isWorking: boolean) => {
+    const tree: any = await drawn($, site('AbovePrompt', { hasSurvey: false, isCollapsed: false, isWorking }))
     expect(tree.children[0].props.wrap).toBe('truncate-end')
     return tree.children[0].children.join('')
   }
-  expect(await text(null)).toBe('● Brewing…')
-  expect(await text('Compacting conversation')).toBe('● Compacting conversation…')
+  const spinner = (message: string | null) => site('Spinner', { word: 'Brewing', message, suffix: '…', mode: 'tool-use' })
+  const closed = site('TurnDuration', { word: 'Brewed', durationMs: 64000 })
+  const end = { turnId: 't', reason: 'answer', answer: '', durationMs: 64000, isAborted: false }
+
+  await setMode($, 'silent')
+  // Never empty, so the row is there before the first turn too
+  expect(await row(false)).toBe(' ')
+  expect((await drawn($, spinner(null))).children ?? []).toHaveLength(0)
+  expect(await row(true)).toBe('● Brewing…')
+  await drawn($, spinner('Compacting conversation'))
+  expect(await row(true)).toBe('● Compacting conversation…')
+  await $.turn.complete(end)
+  expect(await row(false)).toBe('✻ Finished in 1m 4s')
+  await $.turn.complete({ ...end, agentId: 'a1', durationMs: 1000 })
+  expect(await row(false)).toBe('✻ Finished in 1m 4s')
+  await $.turn.complete({ ...end, reason: 'aborted', isAborted: true, durationMs: 3000 })
+  expect(await row(false)).toBe('✻ Stopped after 3s')
+  expect((await drawn($, closed)).children ?? []).toHaveLength(0)
+
+  await setMode($, 'normal')
+  for (const what of [spinner(null), closed]) expect(await keeps($, what)).toBe(true)
+  expect(await keeps($, site('AbovePrompt', { hasSurvey: false, isCollapsed: false, isWorking: true }))).toBe(true)
 })
 
 test('the mode is kept for the next session, and a wrong name changes nothing', async ($, on) => {

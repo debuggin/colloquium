@@ -2,7 +2,12 @@ const MODES = ['silent', 'quiet', 'normal']
 // Tools through which Claude talks with the user: a question with its answer, a plan, a message, a file
 const TALK = ['AskUserQuestion', 'ExitPlanMode', 'SendUserMessage', 'SendUserFile']
 
+// Whose messages are not the user's; a channel's may be
+const AGENTS = ['task-notification', 'peer', 'peer-send-message', 'coordinator', 'observer', 'observer-activity']
+
 let mode = 'silent'
+let working = '● Working…'
+let closing = ' '
 
 /** Every text in a call's input, in its order: a command, a path, a pattern, a question. */
 function texts(value) {
@@ -35,6 +40,11 @@ function line(call) {
  */
 function isBeingWritten(call) {
   return !call.isRunning && !hasFailed(call) && call.output === undefined && texts(call.input).length === 0
+}
+
+function time(ms) {
+  const seconds = Math.round(ms / 1000)
+  return seconds < 60 ? seconds + 's' : Math.floor(seconds / 60) + 'm ' + (seconds % 60) + 's'
 }
 
 export function register(on) {
@@ -87,19 +97,42 @@ export function register(on) {
     return mode === 'normal' ? next(e) : next({ ...e, props: { ...e.props, isHidden: true } })
   })
 
-  // Reports of background tasks and messages of other agents come as user messages; a channel's may be the user's own
-  on('ui.render', { component: 'UserMessage', surface: 'terminal' }, async ($, e, next) => {
-    const { origin, from } = e.props
-    const isUsers = origin.kind !== 'task-notification' && (!from || origin.kind === 'channel')
-    return mode === 'normal' || isUsers ? next(e) : $.ui.resolve(e).Box({})
+  // Reports of background tasks and messages of other agents come as user messages. The hook hears only those, since a row
+  // that waits for a hook is missing for a moment, and the user's own messages would blink
+  on('ui.render', { component: 'UserMessage', surface: 'terminal', props: { origin: { kind: AGENTS } } }, async ($, e, next) => {
+    return mode === 'normal' ? next(e) : $.ui.resolve(e).Box({})
   })
+  on(
+    'ui.render',
+    { component: 'UserMessage', surface: 'terminal', props: { origin: { kind: 'unclassified' }, from: { name: /./ } } },
+    async ($, e, next) => (mode === 'normal' ? next(e) : $.ui.resolve(e).Box({})),
+  )
 
-  // Claude Code's own line also counts the hooks of each call
+  // Claude Code draws the working line and the line that closes a turn in the text, which moves as they come and go.
+  // One row above the prompt, always there, says the same
   on('ui.render', { component: 'Spinner', surface: 'terminal' }, async ($, e, next) => {
     if (mode === 'normal') return next(e)
     const { word, message, suffix } = e.props
+    const text = '● ' + (message ?? word) + suffix
+    if (text !== working) {
+      working = text
+      $.ui.invalidate('ui.render')
+    }
+    return $.ui.resolve(e).Box({})
+  })
+  on('ui.render', { component: 'TurnDuration', surface: 'terminal' }, async ($, e, next) => {
+    return mode === 'normal' ? next(e) : $.ui.resolve(e).Box({})
+  })
+  on('turn.complete', async ($, e, next) => {
+    if (!e.agentId) closing = (e.reason === 'answer' ? '✻ Finished in ' : '✻ Stopped after ') + time(e.durationMs)
+    return next(e)
+  })
+  on('ui.render', { component: 'AbovePrompt', surface: 'terminal' }, async ($, e, next) => {
+    if (mode === 'normal' || e.props.hasSurvey) return next(e)
     const { Box, Text } = $.ui.resolve(e)
-    const working = Text({ wrap: 'truncate-end', color: 'claude', children: ['● ' + (message ?? word) + suffix] })
-    return Box({ marginTop: 1, children: [working] })
+    const row = e.props.isWorking
+      ? Text({ wrap: 'truncate-end', color: 'claude', children: [working] })
+      : Text({ wrap: 'truncate-end', dimColor: true, children: [closing] })
+    return Box({ marginTop: 1, children: [row] })
   })
 }
