@@ -4,6 +4,8 @@
 [![Linux x64 tests on main](https://github.com/debuggin/colloquium/actions/workflows/linux-x64.yml/badge.svg?branch=main)](https://github.com/debuggin/colloquium/actions/workflows/linux-x64.yml)
 [![Linux arm64 tests on main](https://github.com/debuggin/colloquium/actions/workflows/linux-arm64.yml/badge.svg?branch=main)](https://github.com/debuggin/colloquium/actions/workflows/linux-arm64.yml)
 [![macOS Intel tests on main](https://github.com/debuggin/colloquium/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/debuggin/colloquium/actions/workflows/macos.yml)
+[![Release and its tests](https://github.com/debuggin/colloquium/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/debuggin/colloquium/actions/workflows/release.yml)
+[![Latest version](https://img.shields.io/github/v/release/debuggin/colloquium)](https://github.com/debuggin/colloquium/releases/latest)
 [![Apache 2.0 licence](https://img.shields.io/github/license/debuggin/colloquium)](LICENSE)
 
 Colloquium lets you read what [Claude Code](https://code.claude.com/docs/en/overview) writes while it goes on working. In
@@ -45,8 +47,8 @@ background tasks, messages from other agents and the list of agents under the pr
 You need Claude Code. We tried version 2.1.358, in fullscreen rendering (`/tui fullscreen`).
 
 Download the zip from the [latest release](https://github.com/debuggin/colloquium/releases/latest) and compare its SHA-256
-hash with the entry in `SHA256SUMS`. Extract it, open a shell in the extracted folder and run the script. The same zip works
-on Windows, Linux and macOS. On Windows, use Git Bash.
+hash with the entry in `SHA256SUMS`. Extract it, open a shell in the folder `colloquium` that was in it and run the script. The
+same zip works on Windows, Linux and macOS. On Windows, use Git Bash.
 
 ```sh
 sh install.sh
