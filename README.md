@@ -16,27 +16,32 @@ screen already, and is kept for later sessions. The first time, the mode is `sil
 It changes only what the terminal draws. No call, prompt, result, permission or setting is touched, and nothing is sent
 or logged. If the mod fails, Claude Code draws as usual.
 
-## Install
+## Install it
 
-It was tried with Claude Code 2.1.358 on Windows, in fullscreen rendering (`/tui fullscreen`). Nothing in it depends on
-the system, but Linux and macOS are untried. Clone the repository into the folder from which Claude Code loads your own plugins in every session.
+You need [Claude Code](https://code.claude.com/docs/en/quickstart). We tried version 2.1.358, in fullscreen rendering
+(`/tui fullscreen`).
 
-Linux, macOS and Git Bash:
+Download the zip from the [latest release](https://github.com/debuggin/colloquium/releases/latest) and compare its SHA-256
+hash with the entry in `SHA256SUMS`. Extract it, open a shell in the extracted folder and run this. On Windows, use Git Bash.
 
 ```sh
-git clone <this repository> ~/.claude/skills/colloquium
+sh install.sh
 ```
 
-PowerShell:
+It copies the few files of the plugin into `~/.claude/skills/colloquium`, from where Claude Code loads your own plugins, and
+it writes nothing else. If you've set `CLAUDE_CONFIG_DIR`, it takes that folder in place of `~/.claude`. You can delete the
+download afterwards. New sessions have Colloquium, and in one that's already open, type `/reload-plugins`.
 
-```powershell
-git clone <this repository> "$HOME\.claude\skills\colloquium"
+For a newer version, do the same again. The mode you chose stays.
+
+To take it out:
+
+```sh
+sh ~/.claude/skills/colloquium/install.sh uninstall
 ```
 
-New sessions have it. In a session that is already running, type `/reload-plugins`.
-
-To take it out, delete the folder `colloquium` there and type `/reload-plugins` in running sessions. To try it for one
-session without installing it: `claude --plugin-dir <folder of this repository>`.
+Then type `/reload-plugins` in sessions that are still open. The mode you chose stays in a small file of Claude Code's, in
+`~/.claude/plugins/store`.
 
 ## What stays visible
 
