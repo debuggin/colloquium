@@ -8,6 +8,11 @@
 
 Colloquium lets you read what [Claude Code](https://code.claude.com/docs/en/overview) writes while it goes on working. In
 the terminal, the rows of its tool calls grow, shrink and change, and the text you're reading jumps up and down with them.
+
+This is Claude Code without the plugin. Try to read the numbered list at the top:
+
+![Without the plugin: commands of different length and diffs come and go under the list, and push it up and down until it's gone](images/normal.gif)
+
 If you don't care about commands, diffs and their output and just want a conversation, this plugin hides them, or shows each
 one on a single line.
 
@@ -18,21 +23,19 @@ A *colloquium* was a talk between two people, which is what's left when the mach
 Type `/calls` and the name of a mode. It works at once, even while Claude is working, and also changes what's already on the
 screen. New sessions start in the mode you chose last, and the first time it's `silent`. `/calls` alone tells you which one is on.
 
-The three recordings show the same request in a small invented ferry shop.
+The recordings show the same request as the one above, in a small invented ferry shop.
 
 **`/calls silent`** shows only the conversation: what you write, what Claude writes, and the questions it asks you.
 
-![Silent: Claude's sentences appear one after the other, and nothing else moves](images/silent.gif)
+![Silent: the list stays where it is while Claude works, and moves only when Claude writes something](images/silent.gif)
 
 **`/calls quiet`** adds one line for each call. `·` is at work, `✓` went well and `✗` failed. The line says what the call does
 in Claude's own words where it gave some, or else names the tool and what it's about. It's cut before the edge of the window,
 so it never takes a second row.
 
-![Quiet: each search, edit and command is one line under the sentence that announced it](images/quiet.gif)
+![Quiet: each command, search and edit adds one line, and the list moves up by one row](images/quiet.gif)
 
-**`/calls normal`** is Claude Code as you know it.
-
-![Normal: rows for commands and a diff open and close, and push the text up and down](images/normal.gif)
+**`/calls normal`** is Claude Code as you know it, as in [the first recording](#colloquium).
 
 In `silent` and `quiet`, one row above the prompt tells you whether Claude is working or how long it took. Reports of
 background tasks, messages from other agents and the list of agents under the prompt are hidden too.
