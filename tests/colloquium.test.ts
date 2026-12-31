@@ -86,6 +86,33 @@ test('quiet draws one line that cannot wrap for each call, and no result', async
   expect(await lines('ToolResult', { tool_use_id: 't1', tool: 'Bash', output: {}, isErrored: false })).toEqual([])
 })
 
+test('quiet opens and closes a call and its result with isExpanded, while silent stays empty', async ($, on) => {
+  stub(on)
+  const read = { tool: 'Read', input: { file_path: '/a/pic.png' }, ...DONE }
+  const expanded = [
+    site('ToolUse', { ...read, isExpanded: true }),
+    site('ToolGroup', { calls: [read], isActive: false, isExpanded: true }),
+    site('ToolResult', { tool_use_id: 't1', tool: 'Read', output: {}, isErrored: false, isExpanded: true }),
+    site('ToolProgress', { tool_use_id: 't1', kind: 'background_hint', hint: '(ctrl+b)', isExpanded: true }),
+  ]
+  const collapsed = [
+    site('ToolUse', { ...read, isExpanded: false }),
+    site('ToolGroup', { calls: [read], isActive: false, isExpanded: false }),
+    site('ToolResult', { tool_use_id: 't1', tool: 'Read', output: {}, isErrored: false, isExpanded: false }),
+    site('ToolProgress', { tool_use_id: 't1', kind: 'background_hint', hint: '(ctrl+b)', isExpanded: false }),
+  ]
+
+  await setMode($, 'quiet')
+  for (const what of expanded) expect(await keeps($, what)).toBe(true)
+  for (const what of collapsed) expect(await keeps($, what)).toBe(false)
+
+  await setMode($, 'silent')
+  for (const what of expanded) {
+    expect(await keeps($, what)).toBe(false)
+    expect((await drawn($, what)).children ?? []).toHaveLength(0)
+  }
+})
+
 test('normal leaves every part to Claude Code, and so does another surface', async ($, on) => {
   stub(on)
   await setMode($, 'normal')

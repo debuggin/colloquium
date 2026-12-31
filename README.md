@@ -42,6 +42,9 @@ so it never takes a second row.
 In `silent` and `quiet`, one row above the prompt tells you whether Claude is working or how long it took. Reports of
 background tasks, messages from other agents and the list of agents under the prompt are hidden too.
 
+In `quiet`, a click on a row opens it as Claude Code shows it, with its links (set `FORCE_HYPERLINK=1` if your terminal lacks
+`WT_SESSION`), and a click closes it again.
+
 ## Install it
 
 You need Claude Code. We tried version 2.1.358, in fullscreen rendering (`/tui fullscreen`).
@@ -85,7 +88,7 @@ in a small file in `~/.claude/plugins/store`.
 - Claude Code marks the row above the prompt with `[-]`, and a click there folds the row away. The number of agents and background
   shells stays in the line under the prompt.
 - In `quiet`, a call gets its line when Claude has finished writing the call. A long file can take a few seconds until then.
-- The detailed transcript (`ctrl+o`) follows the mode too. To look something up, type `/calls normal`.
+- In `silent`, the detailed transcript (`ctrl+o`) hides tool calls too. To look something up, type `/calls quiet` or `/calls normal`.
 - Other places that show the session, such as the desktop app, look as before.
 
 ## Work on it

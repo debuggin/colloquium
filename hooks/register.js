@@ -74,7 +74,7 @@ export function register(on) {
 
   // One call, or a run of calls that Claude Code folds together
   on('ui.render', { component: ['ToolUse', 'ToolGroup'], surface: 'terminal' }, async ($, e, next) => {
-    if (mode === 'normal' || TALK.includes(e.props.tool)) return next(e)
+    if (mode === 'normal' || TALK.includes(e.props.tool) || (mode === 'quiet' && e.props.isExpanded)) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     if (mode === 'silent') return Box({})
     const calls = (e.component === 'ToolGroup' ? e.props.calls : [e.props]).filter((call) => !isBeingWritten(call))
@@ -89,7 +89,9 @@ export function register(on) {
 
   // What belongs to a call and would be a second row
   on('ui.render', { component: ['ToolResult', 'ToolProgress'], surface: 'terminal' }, async ($, e, next) => {
-    return mode === 'normal' || TALK.includes(e.props.tool) ? next(e) : $.ui.resolve(e).Box({})
+    return mode === 'normal' || TALK.includes(e.props.tool) || (mode === 'quiet' && e.props.isExpanded)
+      ? next(e)
+      : $.ui.resolve(e).Box({})
   })
 
   // The panel under the prompt grows and shrinks with the agents at work
